@@ -1,0 +1,61 @@
+digraph dirnotice_logo {
+    graph [
+        bgcolor="#0d1117"
+        pad="0.6"
+        size="9,4!"
+        dpi="96"
+    ]
+    node [fontname="Courier"]
+
+    terminal [
+        shape=none
+        label=<
+          <TABLE BORDER="2" CELLBORDER="0" CELLSPACING="6"
+                 BGCOLOR="#161b22" COLOR="#00d4aa" STYLE="ROUNDED">
+            <TR>
+              <TD WIDTH="12" HEIGHT="12" BGCOLOR="#ff5f57"> </TD>
+              <TD WIDTH="2"> </TD>
+              <TD WIDTH="12" HEIGHT="12" BGCOLOR="#febc2e"> </TD>
+              <TD WIDTH="2"> </TD>
+              <TD WIDTH="12" HEIGHT="12" BGCOLOR="#28c840"> </TD>
+              <TD ALIGN="CENTER" WIDTH="240">
+                <FONT FACE="Courier" COLOR="#8b949e" POINT-SIZE="10"> dirnotice </FONT>
+              </TD>
+            </TR>
+            <TR><TD COLSPAN="6" HEIGHT="4"> </TD></TR>
+            <TR>
+              <TD COLSPAN="6" ALIGN="LEFT" CELLPADDING="4">
+                <FONT FACE="Courier" COLOR="#00d4aa" POINT-SIZE="28"><B>dirnotice</B></FONT>
+              </TD>
+            </TR>
+            <TR>
+              <TD COLSPAN="6" ALIGN="LEFT" CELLPADDING="2">
+                <FONT FACE="Courier" COLOR="#8b949e" POINT-SIZE="11">per-directory messages of the day</FONT>
+              </TD>
+            </TR>
+            <TR><TD COLSPAN="6" HEIGHT="8"> </TD></TR>
+            <TR>
+              <TD COLSPAN="6" ALIGN="LEFT" CELLPADDING="2">
+                <FONT FACE="Courier" COLOR="#3fb950" POINT-SIZE="11">$ cd ~/myproject</FONT>
+              </TD>
+            </TR>
+            <TR>
+              <TD COLSPAN="6" ALIGN="LEFT" CELLPADDING="2">
+                <FONT FACE="Courier" COLOR="#00d4aa" POINT-SIZE="11">---- myproject ----------------------------</FONT>
+              </TD>
+            </TR>
+            <TR>
+              <TD COLSPAN="6" ALIGN="LEFT" CELLPADDING="2">
+                <FONT FACE="Courier" COLOR="#e6edf3" POINT-SIZE="11">  Quick start: make dev</FONT>
+              </TD>
+            </TR>
+            <TR>
+              <TD COLSPAN="6" ALIGN="LEFT" CELLPADDING="2">
+                <FONT FACE="Courier" COLOR="#00d4aa" POINT-SIZE="11">--------------------------------------------</FONT>
+              </TD>
+            </TR>
+            <TR><TD COLSPAN="6" HEIGHT="4"> </TD></TR>
+          </TABLE>
+        >
+    ]
+}

@@ -1,0 +1,257 @@
+#!/usr/bin/env bash
+# dirnotice — per-directory messages of the day for Linux terminals
+# https://github.com/danindiana/dirnotice
+set -euo pipefail
+
+VERSION="0.1.0"
+MOTD_FILE=".motd"
+
+# ── color helpers ──────────────────────────────────────────────────────────────
+C='\e[36m'   # cyan
+G='\e[32m'   # green
+Y='\e[33m'   # yellow
+R='\e[0m'    # reset
+B='\e[1m'    # bold
+D='\e[2m'    # dim
+ERR='\e[31m' # red
+
+_info()    { echo -e "  ${C}→${R} $*"; }
+_ok()      { echo -e "  ${G}✓${R} $*"; }
+_warn()    { echo -e "  ${Y}⚠${R}  $*" >&2; }
+_err()     { echo -e "  ${ERR}✗${R} $*" >&2; }
+
+_hr() { echo -e "  ${C}$(printf '─%.0s' $(seq 1 58))${R}"; }
+
+# ── resolve data dir (share/dirnotice next to binary, or system path) ──────────
+_data_dir() {
+    local bin_dir
+    bin_dir="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+    if [[ -d "$bin_dir/../share/dirnotice" ]]; then
+        echo "$bin_dir/../share/dirnotice"
+    elif [[ -d "${HOME}/.local/share/dirnotice" ]]; then
+        echo "${HOME}/.local/share/dirnotice"
+    elif [[ -d "/usr/local/share/dirnotice" ]]; then
+        echo "/usr/local/share/dirnotice"
+    else
+        echo ""
+    fi
+}
+
+# ── subcommands ────────────────────────────────────────────────────────────────
+
+cmd_init() {
+    if [[ -f "$MOTD_FILE" ]]; then
+        _warn ".motd already exists in $PWD — use 'dirnotice edit' to modify it."
+        exit 1
+    fi
+
+    local data_dir
+    data_dir="$(_data_dir)"
+    local template="${data_dir}/templates/default.motd"
+
+    if [[ -n "$data_dir" && -f "$template" ]]; then
+        cp "$template" "$MOTD_FILE"
+    else
+        # Inline fallback template
+        cat > "$MOTD_FILE" << 'TMPL'
+#!/usr/bin/env bash
+# dirnotice — edit this file to customize your project welcome message
+# Variables (feel free to reuse):
+C='\e[36m'   # cyan
+Y='\e[33m'   # yellow
+M='\e[35m'   # magenta
+G='\e[32m'   # green
+W='\e[97m'   # bright white
+D='\e[2m'    # dim
+R='\e[0m'    # reset
+B='\e[1m'    # bold
+
+HR="${C}$(printf '─%.0s' $(seq 1 62))${R}"
+
+echo -e ""
+echo -e "$HR"
+echo -e "  ${B}${C}$(basename "$PWD")${R}"
+echo -e "$HR"
+echo -e ""
+echo -e "  ${W}Quick start${R}"
+echo -e "  ${Y}echo 'Add your commands here'${R}"
+echo -e ""
+echo -e "  ${D}dirnotice edit  — to modify this notice${R}"
+echo -e "$HR"
+echo -e ""
+TMPL
+    fi
+
+    chmod +x "$MOTD_FILE"
+    _ok "Created .motd in $PWD"
+    echo ""
+    _warn "Add .motd to your .gitignore — it's machine-specific:"
+    echo -e "  ${D}echo '.motd' >> .gitignore${R}"
+    echo ""
+}
+
+cmd_edit() {
+    if [[ ! -f "$MOTD_FILE" ]]; then
+        _warn "No .motd in $PWD. Run 'dirnotice init' first."
+        exit 1
+    fi
+    local editor="${EDITOR:-}"
+    if [[ -z "$editor" ]]; then
+        for candidate in nano vi vim; do
+            if command -v "$candidate" &>/dev/null; then
+                editor="$candidate"
+                break
+            fi
+        done
+    fi
+    if [[ -z "$editor" ]]; then
+        _err "No editor found. Set \$EDITOR or install nano/vi."
+        exit 2
+    fi
+    "$editor" "$MOTD_FILE"
+}
+
+cmd_show() {
+    if [[ ! -f "${PWD}/${MOTD_FILE}" ]]; then
+        _warn "No .motd in $PWD."
+        exit 1
+    fi
+    bash "${PWD}/${MOTD_FILE}"
+}
+
+cmd_install() {
+    local replace=0
+    for arg in "$@"; do
+        [[ "$arg" == "--replace" ]] && replace=1
+    done
+
+    local data_dir
+    data_dir="$(_data_dir)"
+    if [[ -z "$data_dir" ]]; then
+        _err "Cannot find dirnotice data directory. Run install.sh first."
+        exit 2
+    fi
+
+    local zsh_hook="${data_dir}/shell/dirnotice.zsh"
+    local bash_hook="${data_dir}/shell/dirnotice.bash"
+
+    # ── zsh ──
+    if [[ -f "${HOME}/.zshrc" ]]; then
+        if grep -q "# dirnotice-start" "${HOME}/.zshrc" 2>/dev/null; then
+            _ok "dirnotice block already in ~/.zshrc"
+        elif grep -q "function chpwd" "${HOME}/.zshrc" 2>/dev/null && [[ "$replace" -eq 0 ]]; then
+            _warn "~/.zshrc has an existing chpwd() function."
+            echo -e "  ${D}To replace it with the dirnotice hook, run:${R}"
+            echo -e "    dirnotice install --replace"
+        else
+            if [[ "$replace" -eq 1 ]]; then
+                # Remove old chpwd / _MOTD_SEEN block
+                sed -i '/typeset -gA _MOTD_SEEN/d' "${HOME}/.zshrc"
+                sed -i '/function chpwd()/,/^}/d' "${HOME}/.zshrc"
+                _ok "Removed old chpwd() from ~/.zshrc"
+            fi
+            {
+                echo ""
+                echo "# dirnotice-start — do not edit this block manually"
+                echo "# dirnotice v${VERSION} — https://github.com/danindiana/dirnotice"
+                echo "source \"${zsh_hook}\""
+                echo "# dirnotice-end"
+            } >> "${HOME}/.zshrc"
+            _ok "Added dirnotice hook to ~/.zshrc"
+        fi
+    fi
+
+    # ── bash ──
+    if [[ -f "${HOME}/.bashrc" ]]; then
+        if grep -q "# dirnotice-start" "${HOME}/.bashrc" 2>/dev/null; then
+            _ok "dirnotice block already in ~/.bashrc"
+        else
+            {
+                echo ""
+                echo "# dirnotice-start — do not edit this block manually"
+                echo "# dirnotice v${VERSION} — https://github.com/danindiana/dirnotice"
+                echo "source \"${bash_hook}\""
+                echo "# dirnotice-end"
+            } >> "${HOME}/.bashrc"
+            _ok "Added dirnotice hook to ~/.bashrc"
+        fi
+    fi
+
+    echo ""
+    _info "Reload your shell to activate:  source ~/.zshrc  or  source ~/.bashrc"
+    echo ""
+}
+
+cmd_uninstall_hooks() {
+    for rc in "${HOME}/.zshrc" "${HOME}/.bashrc"; do
+        [[ -f "$rc" ]] || continue
+        if grep -q "# dirnotice-start" "$rc" 2>/dev/null; then
+            sed -i '/# dirnotice-start/,/# dirnotice-end/d' "$rc"
+            _ok "Removed dirnotice block from $rc"
+        fi
+    done
+    _info "Run 'uninstall.sh' to remove the binary and data files."
+}
+
+cmd_list() {
+    local count=0
+    _hr
+    echo -e "  ${B}${C}.motd files${R} under ${D}${PWD}${R}"
+    _hr
+    echo ""
+    while IFS= read -r -d '' f; do
+        local desc
+        desc="$(grep -v '^#\|^$\|^[A-Z_]*=' "$f" | grep -v '^source\|^echo.*HR\|^echo.*-e.*""' | head -1 | sed "s/echo -e //;s/[\"']//g" | xargs)" 2>/dev/null || desc=""
+        printf "  %-48s  %s\n" "${f#./}" "${D}${desc:-(no description)}${R}"
+        (( count++ )) || true
+    done < <(find . -name ".motd" -type f -print0 2>/dev/null | sort -z)
+    echo ""
+    if [[ "$count" -eq 0 ]]; then
+        echo -e "  ${D}No .motd files found.${R}"
+    else
+        echo -e "  ${D}${count} file(s) found.${R}"
+    fi
+    echo ""
+}
+
+cmd_version() {
+    echo "dirnotice ${VERSION}"
+}
+
+cmd_help() {
+    _hr
+    echo -e "  ${B}${C}dirnotice${R} ${D}v${VERSION}${R} — per-directory messages of the day"
+    _hr
+    echo ""
+    echo -e "  ${B}Usage:${R}  dirnotice <subcommand> [options]"
+    echo ""
+    echo -e "  ${Y}init${R}       Scaffold a .motd template in the current directory"
+    echo -e "  ${Y}edit${R}       Open .motd in \$EDITOR (fallback: nano → vi)"
+    echo -e "  ${Y}show${R}       Display the current directory's .motd manually"
+    echo -e "  ${Y}install${R}    Add shell hooks to ~/.zshrc and ~/.bashrc"
+    echo -e "             ${D}--replace  replace an existing chpwd() in ~/.zshrc${R}"
+    echo -e "  ${Y}list${R}       Find all .motd files under the current directory tree"
+    echo -e "  ${Y}version${R}    Print version"
+    echo ""
+    echo -e "  ${D}Repo: https://github.com/danindiana/dirnotice${R}"
+    echo ""
+}
+
+# ── dispatch ───────────────────────────────────────────────────────────────────
+
+case "${1:-help}" in
+    init)       cmd_init ;;
+    edit)       cmd_edit ;;
+    show)       cmd_show ;;
+    install)    shift; cmd_install "$@" ;;
+    uninstall)  cmd_uninstall_hooks ;;
+    list)       cmd_list ;;
+    version)    cmd_version ;;
+    help|--help|-h) cmd_help ;;
+    *)
+        _err "Unknown subcommand: ${1}"
+        echo ""
+        cmd_help
+        exit 1
+        ;;
+esac

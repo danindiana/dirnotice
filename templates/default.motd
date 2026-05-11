@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────────────────────
+# dirnotice template — customize this file for your project
+# Run `dirnotice edit` to reopen it in your editor.
+#
+# ANSI color quick-reference:
+#   C=cyan  Y=yellow  M=magenta  G=green  W=bright-white  D=dim  R=reset  B=bold
+# ─────────────────────────────────────────────────────────────────────────────
+C='\e[36m'   # cyan
+Y='\e[33m'   # yellow
+M='\e[35m'   # magenta
+G='\e[32m'   # green
+W='\e[97m'   # bright white
+D='\e[2m'    # dim
+R='\e[0m'    # reset
+B='\e[1m'    # bold
+
+HR="${C}$(printf '─%.0s' $(seq 1 62))${R}"
+
+echo -e ""
+echo -e "$HR"
+echo -e "  ${B}${C}$(basename "$PWD")${R}"
+echo -e "  ${D}$(git branch --show-current 2>/dev/null && echo "branch: $(git branch --show-current 2>/dev/null)" || echo "not a git repo")${R}"
+echo -e "$HR"
+echo -e ""
+echo -e "  ${W}Quick start${R}"
+echo -e "  ${Y}make dev${R}                   ${D}# start dev server${R}"
+echo -e "  ${Y}make test${R}                  ${D}# run tests${R}"
+echo -e "  ${Y}make build${R}                 ${D}# production build${R}"
+echo -e ""
+echo -e "  ${M}Useful links${R}"
+echo -e "  ${M}http://localhost:3000${R}      ${D}# local dev server${R}"
+echo -e ""
+echo -e "  ${D}Edit this notice: dirnotice edit${R}"
+echo -e "$HR"
+echo -e ""

@@ -1,0 +1,30 @@
+#compdef dirnotice
+
+_dirnotice() {
+    local -a subcommands
+    subcommands=(
+        'init:scaffold a .motd template in the current directory'
+        'edit:open .motd in $EDITOR'
+        'show:display the current directory'\''s .motd'
+        'install:add shell hooks to ~/.zshrc and/or ~/.bashrc'
+        'list:find all .motd files under the current directory tree'
+        'version:print version'
+        'help:show usage'
+    )
+
+    local -a install_opts
+    install_opts=(
+        '--replace:replace an existing chpwd() function in ~/.zshrc'
+    )
+
+    case "$words[2]" in
+        install)
+            _describe 'option' install_opts
+            ;;
+        *)
+            _describe 'subcommand' subcommands
+            ;;
+    esac
+}
+
+_dirnotice "$@"
