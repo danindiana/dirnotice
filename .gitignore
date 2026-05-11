@@ -1,0 +1,6 @@
+# test artifacts
+/tmp/
+*.swp
+*.swo
+*~
+.DS_Store

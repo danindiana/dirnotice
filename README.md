@@ -73,6 +73,34 @@ dirnotice install
 source ~/.zshrc   # or source ~/.bashrc
 ```
 
+### Tab completions
+
+**zsh** — `install.sh` copies `completions/_dirnotice` to `~/.local/share/zsh/site-functions/`. To activate, add that path to your `fpath` before calling `compinit`:
+
+```zsh
+# in ~/.zshrc, before compinit
+fpath=(~/.local/share/zsh/site-functions $fpath)
+autoload -Uz compinit && compinit
+```
+
+**bash** — source the completion file:
+
+```bash
+# in ~/.bashrc
+source ~/.local/share/dirnotice/completions/dirnotice.bash
+# (install.sh does not add this automatically — add it manually)
+```
+
+### Migrating an existing chpwd() hook
+
+If your `~/.zshrc` already has a hand-rolled `chpwd()` that checks for `.motd` files (common if you set this up manually), run:
+
+```bash
+dirnotice install --replace
+```
+
+This removes the old `chpwd()` and `_MOTD_SEEN` lines and writes the dirnotice sentinel block instead. Back up your `~/.zshrc` first if you have other logic inside your existing `chpwd()`.
+
 ---
 
 ## Usage
@@ -200,6 +228,32 @@ PROMPT_COMMAND="_dirnotice_check; ${PROMPT_COMMAND}"
 
 ---
 
+## Troubleshooting
+
+**Notice doesn't fire on `cd`**
+- Confirm the hook is active: `grep -n dirnotice ~/.zshrc` should show the sentinel block.
+- Reload your shell: `source ~/.zshrc`.
+- Confirm `.motd` exists and is executable: `ls -la .motd`.
+- Test manually: `dirnotice show`.
+
+**Notice fires every time (not once per session)**
+- You may have both the old `_MOTD_SEEN` hook and the new dirnotice hook active simultaneously. Run `dirnotice install --replace` to consolidate.
+
+**ANSI color codes show as literal text (e.g. `\e[36m`)**
+- Your `.motd` must use `echo -e` (not plain `echo`) or `printf`. The default template already does this.
+- VSCode terminal: set `"terminal.integrated.env.linux": {"TERM": "xterm-256color"}` if colors look wrong.
+
+**`dirnotice: command not found` after install**
+- `~/.local/bin` is not in your `$PATH`. Add to `~/.zshrc` or `~/.bashrc`:
+  ```bash
+  export PATH="${HOME}/.local/bin:${PATH}"
+  ```
+
+**bash: notice doesn't fire at shell startup (only after first `cd`)**
+- This is by design for bash (PROMPT_COMMAND fires before each prompt, not at startup). Open a new shell inside the target directory and the first prompt will trigger it. For zsh, the hook fires at startup too.
+
+---
+
 ## Uninstall
 
 ```bash
@@ -207,7 +261,13 @@ cd /path/to/dirnotice-repo
 ./uninstall.sh
 ```
 
-This removes the binary, data files, and sentinel blocks from `~/.zshrc` / `~/.bashrc`.
+Or just remove the hooks without touching the binary:
+
+```bash
+dirnotice uninstall
+```
+
+`uninstall.sh` additionally removes the binary and `~/.local/share/dirnotice/`.
 
 ---
 
